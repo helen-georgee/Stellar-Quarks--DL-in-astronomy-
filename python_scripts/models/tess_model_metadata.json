@@ -1,0 +1,51 @@
+{
+    "feature_columns": [
+        "pl_tranmid",
+        "pl_orbper",
+        "pl_trandurh",
+        "pl_trandep",
+        "pl_rade",
+        "pl_insol",
+        "pl_eqt",
+        "st_tmag",
+        "st_dist",
+        "st_teff",
+        "st_logg",
+        "st_rad",
+        "st_pmra",
+        "st_pmdec",
+        "radius_ratio",
+        "radius_ratio_squared",
+        "signal_strength",
+        "orbital_frequency",
+        "orbital_distance",
+        "temp_ratio",
+        "log_insol",
+        "habitable_zone_score",
+        "transit_duty_cycle",
+        "proper_motion"
+    ],
+    "n_features": 24,
+    "model_version": "TESS_v2.0_NoImputation",
+    "training_date": "20251004_005936",
+    "ensemble_weights": [
+        0.2,
+        0.4,
+        0.4
+    ],
+    "best_threshold": 0.3,
+    "model_performance": {
+        "roc_auc": 0.852618689820226,
+        "accuracy": 0.8314606741573034,
+        "threshold": 0.3
+    },
+    "mission": "TESS",
+    "data_processing": "Completeness threshold filtering (no imputation)",
+    "completeness_threshold": 0.7,
+    "target_mapping": {
+        "KP": 1,
+        "PC": 1,
+        "FP": 0,
+        "APC": 0
+    }
+}

@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A World Away: Exoplanet Hunter AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(rgba(13, 17, 23, 0.85), rgba(13, 17, 23, 0.85)), url('https://cdn.esahubble.org/archives/images/screen/opo0501a.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: #c9d1d9;
+        }
+        .toggle-checkbox:checked { right: 0; border-color: #3b82f6; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #3b82f6; }
+        .model-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .model-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.2), 0 4px 6px -2px rgba(59, 130, 246, 0.1);
+        }
+        .researcher-options { background-color: rgba(31, 41, 55, 0.5); border: 1px solid #374151; }
+        input[type="file"]::file-selector-button {
+            background-color: #3b82f6; color: white; border: none;
+            padding: 0.5rem 1rem; border-radius: 0.375rem; cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        input[type="file"]::file-selector-button:hover { background-color: #2563eb; }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3); border-radius: 50%;
+            border-top: 3px solid #3b82f6; width: 40px; height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .planet-row { transition: all 0.2s; }
+        .planet-row:hover { background-color: rgba(59, 130, 246, 0.1); transform: scale(1.01); }
+        .badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
+        .info-box {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(16, 185, 129, 0.1) 100%);
+            border-left: 4px solid #3b82f6;
+        }
+        .stat-card {
+            background: rgba(31, 41, 55, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased">
+    <div class="container mx-auto px-4 py-8">
+        <header class="flex flex-col sm:flex-row justify-between items-center mb-12">
+            <div class="text-center sm:text-left mb-4 sm:mb-0">
+                <h1 class="text-3xl md:text-4xl font-bold text-white">Exoplanet Hunter AI</h1>
+                <p class="text-gray-400">A World Away: NASA Space Apps Challenge</p>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span id="user-mode-label" class="font-semibold text-blue-400">User Mode</span>
+                <div class="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in">
+                    <input type="checkbox" name="toggle" id="mode-toggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                    <label for="mode-toggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-600 cursor-pointer"></label>
+                </div>
+                <span id="researcher-mode-label" class="font-semibold text-gray-500">Researcher Mode</span>
+            </div>
+        </header>
+
+        <main id="app-container">
+            <div id="user-mode-content">
+                <div class="text-center mb-10">
+                    <h2 class="text-2xl font-semibold text-white">Select a Model to Get Predictions</h2>
+                    <p class="text-gray-400 mt-2 max-w-2xl mx-auto">Upload CSV data for analysis using NASA's trained models.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="model-card text-center bg-gray-800 p-8 rounded-lg border border-gray-700">
+                        <h3 class="text-xl font-bold text-white mb-3">Kepler Model</h3>
+                        <p class="text-gray-400 mb-4">Deep archive mining for Earth-like planets with long periods.</p>
+                        <input type="file" accept=".csv" class="hidden" id="kepler-file">
+                        <button onclick="document.getElementById('kepler-file').click()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition">Upload CSV</button>
+                    </div>
+                    <div class="model-card text-center bg-gray-800 p-8 rounded-lg border border-gray-700">
+                        <h3 class="text-xl font-bold text-white mb-3">TESS Model</h3>
+                        <p class="text-gray-400 mb-4">Real-time processing for nearby bright stars.</p>
+                        <input type="file" accept=".csv" class="hidden" id="tess-file">
+                        <button onclick="document.getElementById('tess-file').click()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition">Upload CSV</button>
+                    </div>
+                    <div class="model-card text-center bg-gray-800 p-8 rounded-lg border border-gray-700">
+                        <h3 class="text-xl font-bold text-white mb-3">K2 Model</h3>
+                        <p class="text-gray-400 mb-4">Versatile analysis across diverse stellar populations.</p>
+                        <input type="file" accept=".csv" class="hidden" id="k2-file">
+                        <button onclick="document.getElementById('k2-file').click()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition">Upload CSV</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="researcher-mode-content" class="hidden">
+                <div class="text-center mb-10">
+                    <h2 class="text-2xl font-semibold text-white">Researcher Tools & Advanced Analysis</h2>
+                    <p class="text-gray-400 mt-2 max-w-2xl mx-auto">Deep dive into model architecture, batch analytics, and custom training.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+                    <button class="researcher-model-btn model-card text-center bg-gray-800 p-6 rounded-lg border border-gray-700" data-model="kepler">
+                        <h3 class="text-xl font-bold text-white">Kepler Model</h3>
+                        <p class="text-sm text-gray-400 mt-2">4-year precision archive</p>
+                    </button>
+                    <button class="researcher-model-btn model-card text-center bg-gray-800 p-6 rounded-lg border border-gray-700" data-model="tess">
+                        <h3 class="text-xl font-bold text-white">TESS Model</h3>
+                        <p class="text-sm text-gray-400 mt-2">27-day sector real-time processing</p>
+                    </button>
+                    <button class="researcher-model-btn model-card text-center bg-gray-800 p-6 rounded-lg border border-gray-700" data-model="k2">
+                        <h3 class="text-xl font-bold text-white">K2 Model</h3>
+                        <p class="text-sm text-gray-400 mt-2">19 campaigns across diverse stars</p>
+                    </button>
+                </div>
+
+                <div id="researcher-options-panels">
+                    <!-- KEPLER RESEARCHER PANEL -->
+                    <div id="kepler-options" class="hidden researcher-options p-8 rounded-lg">
+                        <h3 class="text-2xl font-bold text-white mb-6">Kepler Ensemble Model - Researcher Dashboard</h3>
+                        
+                        <div class="info-box p-6 rounded-lg mb-6">
+                            <h4 class="text-lg font-semibold text-blue-300 mb-3">Model Architecture</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                                <div>
+                                    <p class="text-gray-400">Architecture Type</p>
+                                    <p class="text-white font-semibold">Ensemble Model</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400">Components</p>
+                                    <p class="text-white font-semibold">XGBoost + LightGBM + Neural Net</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400">Optimization</p>
+                                    <p class="text-white font-semibold">F1-Threshold Optimized</p>
+                                </div>
+                            </div>
+                            <p class="text-gray-300 mt-4 text-sm leading-relaxed">
+                                The Kepler ensemble combines three powerful machine learning models with weighted voting (35% XGBoost, 35% LightGBM, 30% Neural Network). 
+                                Trained on 9,564 Kepler Objects of Interest with 27 engineered features, achieving 82.1% accuracy and 94.2% recall through 5-fold cross-validation 
+                                with SMOTE-Tomek resampling for class balance.
+                            </p>
+                            <button id="kepler-load-stats-btn" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition text-sm">
+                                Load Detailed Model Statistics
+                            </button>
+                        </div>
+
+                        <div id="kepler-model-stats" class="hidden mb-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                                <div class="stat-card p-4 rounded-lg">
+                                    <p class="text-gray-400 text-xs uppercase tracking-wide">Total Features</p>
+                                    <p id="stat-features" class="text-2xl font-bold text-white mt-1">--</p>
+                                </div>
+                                <div class="stat-card p-4 rounded-lg">
+                                    <p class="text-gray-400 text-xs uppercase tracking-wide">NN Parameters</p>
+                                    <p id="stat-nn-params" class="text-2xl font-bold text-white mt-1">--</p>
+                                </div>
+                                <div class="stat-card p-4 rounded-lg">
+                                    <p class="text-gray-400 text-xs uppercase tracking-wide">Optimal Threshold</p>
+                                    <p id="stat-threshold" class="text-2xl font-bold text-white mt-1">--</p>
+                                </div>
+                                <div class="stat-card p-4 rounded-lg">
+                                    <p class="text-gray-400 text-xs uppercase tracking-wide">XGB Trees</p>
+                                    <p id="stat-xgb-trees" class="text-2xl font-bold text-white mt-1">--</p>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-gray-800 p-6 rounded-lg border border-gray-700">
+                                <h5 class="text-white font-semibold mb-3">Top 10 Most Important Features</h5>
+                                <div id="feature-importance-list" class="space-y-2"></div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                            <div class="bg-gray-800 p-6 rounded-lg border border-gray-700">
+                                <h4 class="text-lg font-semibold text-white mb-4">Batch Prediction & Analytics</h4>
+                                <p class="text-gray-400 text-sm mb-4">Upload CSV for comprehensive batch analysis with enhanced statistics</p>
+                                <input type="file" id="kepler-researcher-csv" accept=".csv" class="block w-full text-sm text-gray-400 mb-4">
+                                <button id="kepler-batch-analyze-btn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg transition">
+                                    Run Batch Analysis
+                                </button>
+                            </div>
+
+                            <div class="bg-gray-800 p-6 rounded-lg border border-gray-700">
+                                <h4 class="text-lg font-semibold text-white mb-4">Custom Model Training</h4>
+                                <p class="text-gray-400 text-sm mb-4">Train on your own labeled dataset with custom hyperparameters</p>
+                                
+                                <div class="space-y-4">
+                                    <div>
+                                        <label class="block mb-2 text-sm font-medium text-gray-300">Training Data CSV</label>
+                                        <input type="file" id="kepler-training-csv" accept=".csv" class="block w-full text-sm text-gray-400">
+                                        <p class="text-xs text-gray-500 mt-1">Must include koi_disposition or label column</p>
+                                    </div>
+                                    
+                                    <div class="border-t border-gray-700 pt-4">
+                                        <p class="text-sm font-semibold text-gray-300 mb-3">Hyperparameters (Optional)</p>
+                                        
+                                        <div class="grid grid-cols-2 gap-3">
+                                            <div>
+                                                <label class="block text-xs text-gray-400 mb-1">Epochs</label>
+                                                <input type="number" id="kepler-epochs" value="100" min="10" max="500" 
+                                                    class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs text-gray-400 mb-1">Batch Size</label>
+                                                <input type="number" id="kepler-batch-size" value="32" min="8" max="256" 
+                                                    class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs text-gray-400 mb-1">Learning Rate</label>
+                                                <input type="number" id="kepler-learning-rate" value="0.001" step="0.0001" min="0.0001" max="0.1" 
+                                                    class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs text-gray-400 mb-1">Dropout Rate</label>
+                                                <input type="number" id="kepler-dropout" value="0.3" step="0.05" min="0" max="0.8" 
+                                                    class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm">
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="mt-3">
+                                            <label class="flex items-center text-sm text-gray-300">
+                                                <input type="checkbox" id="kepler-cross-validation" class="mr-2">
+                                                <span>Enable 5-fold Cross-Validation</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    
+                                    <button id="kepler-train-btn" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-4 rounded-lg transition">
+                                        Start Training Job
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TESS RESEARCHER PANEL -->
+                    <div id="tess-options" class="hidden researcher-options p-8 rounded-lg">
+                        <h3 class="text-2xl font-bold text-white mb-6">TESS Ensemble Model - Researcher Dashboard</h3>
+                        
+                        <div class="info-box p-6 rounded-lg mb-6">
+                            <h4 class="text-lg font-semibold text-blue-300 mb-3">Model Architecture</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                                <div>
+                                    <p class="text-gray-400">Architecture Type</p>
+                                    <p class="text-white font-semibold">Ensemble Model</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400">Components</p>
+                                    <p class="text-white font-semibold">XGBoost + LightGBM + Deep MLP</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400">Optimization</p>
+                                    <p class="text-white font-semibold">SMOTE + Weighted Ensemble</p>
+                                </div>
+                            </div>
+                            <p class="text-gray-300 mt-4 text-sm leading-relaxed">
+                                The TESS ensemble combines three powerful models optimized for 27-day sector cadence data. 
+                                Trained with SMOTE resampling for class balance, achieving high accuracy on bright stars (Tmag < 13). 
+                                Specifically tuned for JWST follow-up target identification with enhanced priority scoring for atmospheric characterization candidates.
+                            </p>
+                            <button id="tess-load-stats-btn" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition text-sm">
+                                Load Detailed Model Statistics
+                            </button>
+                        </div>
+
+                        <div id="tess-model-stats" class="hidden mb-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                                <div class="stat-card p-4 rounded-lg">
+                                    <p class="text-gray-400 text-xs uppercase tracking-wide">Total Features</p>
+                                    <p id="tess-stat-features" class="text-2xl font-bold text-white mt-1">--</p>
+                                </div>
+                                <div class="stat-card p-4 rounded-lg">
+                                    <p class="text-gray-400 text-xs uppercase tracking-wide">XGB Trees</p>
+                                    <p id="tess-stat-xgb-trees" class="text-2xl font-bold text-white mt-1">--</p>
+                                </div>
+                                <div class="stat-card p-4 rounded-lg">
+                                    <p class="text-gray-400 text-xs uppercase tracking-wide">MLP Parameters</p>
+                                    <p id="tess-stat-mlp-params" class="text-2xl font-bold text-white mt-1">--</p>
+                                </div>
+                                <div class="stat-card p-4 rounded-lg">
+                                    <p class="text-gray-400 text-xs uppercase tracking-wide">Optimal Threshold</p>
+                                    <p id="tess-stat-threshold" class="text-2xl font-bold text-white mt-1">--</p>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-gray-800 p-6 rounded-lg border border-gray-700">
+                                <h5 class="text-white font-semibold mb-3">Top 10 Most Important Features</h5>
+                                <div id="tess-feature-importance-list" class="space-y-2"></div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                            <div class="bg-gray-800 p-6 rounded-lg border border-gray-700">
+                                <h4 class="text-lg font-semibold text-white mb-4">Batch Prediction & Analytics</h4>
+                                <p class="text-gray-400 text-sm mb-4">Upload TESS CSV for comprehensive batch analysis</p>
+                                <input type="file" id="tess-researcher-csv" accept=".csv" class="block w-full text-sm text-gray-400 mb-4">
+                                <button id="tess-batch-analyze-btn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg transition">
+                                    Run Batch Analysis
+                                </button>
+                            </div>
+
+                            <div class="bg-gray-800 p-6 rounded-lg border border-gray-700">
+                                <h4 class="text-lg font-semibold text-white mb-4">Custom Model Training</h4>
+                                <p class="text-gray-400 text-sm mb-4">Train on your own labeled dataset with custom hyperparameters</p>
+                                
+                                <div class="space-y-4">
+                                    <div>
+                                        <label class="block mb-2 text-sm font-medium text-gray-300">Training Data CSV</label>
+                                        <input type="file" id="tess-training-csv" accept=".csv" class="block w-full text-sm text-gray-400">
+                                        <p class="text-xs text-gray-500 mt-1">Must include koi_disposition or label column</p>
+                                    </div>
+                                    
+                                    <div class="border-t border-gray-700 pt-4">
+                                        <p class="text-sm font-semibold text-gray-300 mb-3">Hyperparameters (Optional)</p>
+                                        
+                                        <div class="grid grid-cols-2 gap-3">
+                                            <div>
+                                                <label class="block text-xs text-gray-400 mb-1">Epochs</label>
+                                                <input type="number" id="tess-epochs" value="100" min="10" max="500" 
+                                                    class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs text-gray-400 mb-1">Batch Size</label>
+                                                <input type="number" id="tess-batch-size" value="32" min="8" max="256" 
+                                                    class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs text-gray-400 mb-1">Learning Rate</label>
+                                                <input type="number" id="tess-learning-rate" value="0.001" step="0.0001" min="0.0001" max="0.1" 
+                                                    class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs text-gray-400 mb-1">Dropout Rate</label>
+                                                <input type="number" id="tess-dropout" value="0.3" step="0.05" min="0" max="0.8" 
+                                                    class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm">
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="mt-3">
+                                            <label class="flex items-center text-sm text-gray-300">
+                                                <input type="checkbox" id="tess-cross-validation" class="mr-2">
+                                                <span>Enable 5-fold Cross-Validation</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    
+                                    <button id="tess-train-btn" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-4 rounded-lg transition">
+                                        Start Training Job
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- K2 RESEARCHER PANEL -->
+                    <div id="k2-options" class="hidden researcher-options p-8 rounded-lg">
+                        <h3 class="text-2xl font-bold text-white mb-6">K2 LightGBM Model - Researcher Dashboard</h3>
+                        
+                        <div class="info-box p-6 rounded-lg mb-6">
+                            <h4 class="text-lg font-semibold text-blue-300 mb-3">Model Architecture</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                                <div>
+                                    <p class="text-gray-400">Architecture Type</p>
+                                    <p class="text-white font-semibold">LightGBM</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400">Optimization</p>
+                                    <p class="text-white font-semibold">Bayesian + SMOTE</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400">Campaigns</p>
+                                    <p class="text-white font-semibold">19 K2 Campaigns</p>
+                                </div>
+                            </div>
+                            <p class="text-gray-300 mt-4 text-sm leading-relaxed">
+                                The K2 LightGBM model is optimized for the unique challenges of K2 mission data: variable pointing, diverse stellar populations, 
+                                and inconsistent data quality across 19 campaigns. Uses gradient boosting with Bayesian hyperparameter optimization and 
+                                SMOTE resampling to handle class imbalance, achieving 79.2% accuracy and 88.7% recall.
+                            </p>
+                            <button id="k2-load-stats-btn" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition text-sm">
+                                Load Detailed Model Statistics
+                            </button>
+                        </div>
+
+                        <div id="k2-model-stats" class="hidden mb-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                                <div class="stat-card p-4 rounded-lg">
+                                    <p class="text-gray-400 text-xs uppercase tracking-wide">Total Features</p>
+                                    <p id="k2-stat-features" class="text-2xl font-bold text-white mt-1">--</p>
+                                </div>
+                                <div class="stat-card p-4 rounded-lg">
+                                    <p class="text-gray-400 text-xs uppercase tracking-wide">LGB Trees</p>
+                                    <p id="k2-stat-lgb-trees" class="text-2xl font-bold text-white mt-1">--</p>
+                                </div>
+                                <div class="stat-card p-4 rounded-lg">
+                                    <p class="text-gray-400 text-xs uppercase tracking-wide">Max Leaves</p>
+                                    <p id="k2-stat-leaves" class="text-2xl font-bold text-white mt-1">--</p>
+                                </div>
+                                <div class="stat-card p-4 rounded-lg">
+                                    <p class="text-gray-400 text-xs uppercase tracking-wide">Optimal Threshold</p>
+                                    <p id="k2-stat-threshold" class="text-2xl font-bold text-white mt-1">--</p>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-gray-800 p-6 rounded-lg border border-gray-700">
+                                <h5 class="text-white font-semibold mb-3">Top 10 Most Important Features</h5>
+                                <div id="k2-feature-importance-list" class="space-y-2"></div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                            <div class="bg-gray-800 p-6 rounded-lg border border-gray-700">
+                                <h4 class="text-lg font-semibold text-white mb-4">Batch Prediction & Analytics</h4>
+                                <p class="text-gray-400 text-sm mb-4">Upload K2 CSV for campaign-aware batch analysis</p>
+                                <input type="file" id="k2-researcher-csv" accept=".csv" class="block w-full text-sm text-gray-400 mb-4">
+                                <button id="k2-batch-analyze-btn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg transition">
+                                    Run Batch Analysis
+                                </button>
+                            </div>
+
+                            <div class="bg-gray-800 p-6 rounded-lg border border-gray-700">
+                                <h4 class="text-lg font-semibold text-white mb-4">Custom Model Training</h4>
+                                <p class="text-gray-400 text-sm mb-4">Train on your own labeled dataset with custom hyperparameters</p>
+                                
+                                <div class="space-y-4">
+                                    <div>
+                                        <label class="block mb-2 text-sm font-medium text-gray-300">Training Data CSV</label>
+                                        <input type="file" id="k2-training-csv" accept=".csv" class="block w-full text-sm text-gray-400">
+                                        <p class="text-xs text-gray-500 mt-1">Must include koi_disposition or label column</p>
+                                    </div>
+                                    
+                                    <div class="border-t border-gray-700 pt-4">
+                                        <p class="text-sm font-semibold text-gray-300 mb-3">Hyperparameters (Optional)</p>
+                                        
+                                        <div class="grid grid-cols-2 gap-3">
+                                            <div>
+                                                <label class="block text-xs text-gray-400 mb-1">Epochs</label>
+                                                <input type="number" id="k2-epochs" value="100" min="10" max="500" 
+                                                    class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs text-gray-400 mb-1">Batch Size</label>
+                                                <input type="number" id="k2-batch-size" value="32" min="8" max="256" 
+                                                    class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs text-gray-400 mb-1">Learning Rate</label>
+                                                <input type="number" id="k2-learning-rate" value="0.001" step="0.0001" min="0.0001" max="0.1" 
+                                                    class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs text-gray-400 mb-1">Dropout Rate</label>
+                                                <input type="number" id="k2-dropout" value="0.3" step="0.05" min="0" max="0.8" 
+                                                    class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white text-sm">
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="mt-3">
+                                            <label class="flex items-center text-sm text-gray-300">
+                                                <input type="checkbox" id="k2-cross-validation" class="mr-2">
+                                                <span>Enable 5-fold Cross-Validation</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    
+                                    <button id="k2-train-btn" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-4 rounded-lg transition">
+                                        Start Training Job
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="results-section" class="hidden mt-12">
+                <div class="bg-gray-800 p-8 rounded-lg border border-gray-700">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 id="results-title" class="text-2xl font-bold text-white">Analysis Results</h2>
+                        <button id="download-results-btn" class="hidden bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition">Download CSV</button>
+                    </div>
+                    <div id="loading-spinner" class="hidden flex justify-center items-center py-20">
+                        <div class="spinner"></div>
+                    </div>
+                    <div id="chart-container" class="min-h-[400px]">
+                        <p class="text-gray-400 text-center">Results will appear here...</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+
+    <script>
+        const API_BASE = 'http://localhost:3000/api';
+        let currentResults = null;
+        let currentMission = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const modeToggle = document.getElementById('mode-toggle');
+            const userModeContent = document.getElementById('user-mode-content');
+            const researcherModeContent = document.getElementById('researcher-mode-content');
+            const userModeLabel = document.getElementById('user-mode-label');
+            const researcherModeLabel = document.getElementById('researcher-mode-label');
+            const resultsSection = document.getElementById('results-section');
+            const chartContainer = document.getElementById('chart-container');
+            const loadingSpinner = document.getElementById('loading-spinner');
+            const researcherModelBtns = document.querySelectorAll('.researcher-model-btn');
+            const researcherOptionsPanels = document.querySelectorAll('.researcher-options');
+            const downloadBtn = document.getElementById('download-results-btn');
+
+            // Mode toggle
+            modeToggle.addEventListener('change', () => {
+                const isResearcherMode = modeToggle.checked;
+                userModeContent.classList.toggle('hidden', isResearcherMode);
+                researcherModeContent.classList.toggle('hidden', !isResearcherMode);
+
+                if (isResearcherMode) {
+                    researcherModeLabel.classList.remove('text-gray-500');
+                    researcherModeLabel.classList.add('text-blue-400');
+                    userModeLabel.classList.add('text-gray-500');
+                    userModeLabel.classList.remove('text-blue-400');
+                } else {
+                    userModeLabel.classList.remove('text-gray-500');
+                    userModeLabel.classList.add('text-blue-400');
+                    researcherModeLabel.classList.add('text-gray-500');
+                    researcherModeLabel.classList.remove('text-blue-400');
+                }
+                resultsSection.classList.add('hidden');
+                researcherOptionsPanels.forEach(panel => panel.classList.add('hidden'));
+            });
+
+            // User mode file uploads
+            ['kepler', 'tess', 'k2'].forEach(mission => {
+                const fileInput = document.getElementById(`${mission}-file`);
+                fileInput.addEventListener('change', (e) => handleFileUpload(e, mission));
+            });
+
+            // Researcher mode model selection
+            researcherModelBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const modelName = btn.dataset.model;
+                    currentMission = modelName;
+                    researcherOptionsPanels.forEach(panel => panel.classList.add('hidden'));
+                    const targetPanel = document.getElementById(`${modelName}-options`);
+                    if (targetPanel) {
+                        targetPanel.classList.remove('hidden');
+                        targetPanel.scrollIntoView({ behavior: 'smooth' });
+                    }
+                    resultsSection.classList.add('hidden');
+                });
+            });
+
+            // Kepler researcher buttons
+            document.getElementById('kepler-load-stats-btn')?.addEventListener('click', async () => {
+                await loadModelStatistics('kepler');
+            });
+
+            document.getElementById('kepler-batch-analyze-btn')?.addEventListener('click', async () => {
+                const fileInput = document.getElementById('kepler-researcher-csv');
+                const file = fileInput.files[0];
+                if (!file) {
+                    alert('Please select a CSV file first');
+                    return;
+                }
+                await handleResearcherBatchAnalysis(file, 'kepler');
+            });
+
+            document.getElementById('kepler-train-btn')?.addEventListener('click', async () => {
+                const fileInput = document.getElementById('kepler-training-csv');
+                const file = fileInput.files[0];
+                if (!file) {
+                    alert('Please select a training CSV file first');
+                    return;
+                }
+                await handleTrainingJob(file, 'kepler');
+            });
+
+            // TESS researcher buttons
+            document.getElementById('tess-load-stats-btn')?.addEventListener('click', async () => {
+                await loadModelStatistics('tess');
+            });
+
+            document.getElementById('tess-batch-analyze-btn')?.addEventListener('click', async () => {
+                const fileInput = document.getElementById('tess-researcher-csv');
+                const file = fileInput.files[0];
+                if (!file) {
+                    alert('Please select a CSV file first');
+                    return;
+                }
+                await handleResearcherBatchAnalysis(file, 'tess');
+            });
+
+            document.getElementById('tess-train-btn')?.addEventListener('click', async () => {
+                const fileInput = document.getElementById('tess-training-csv');
+                const file = fileInput.files[0];
+                if (!file) {
+                    alert('Please select a training CSV file first');
+                    return;
+                }
+                await handleTrainingJob(file, 'tess');
+            });
+
+            // K2 researcher buttons
+            document.getElementById('k2-load-stats-btn')?.addEventListener('click', async () => {
+                await loadModelStatistics('k2');
+            });
+
+            document.getElementById('k2-batch-analyze-btn')?.addEventListener('click', async () => {
+                const fileInput = document.getElementById('k2-researcher-csv');
+                const file = fileInput.files[0];
+                if (!file) {
+                    alert('Please select a CSV file first');
+                    return;
+                }
+                await handleResearcherBatchAnalysis(file, 'k2');
+            });
+
+            document.getElementById('k2-train-btn')?.addEventListener('click', async () => {
+                const fileInput = document.getElementById('k2-training-csv');
+                const file = fileInput.files[0];
+                if (!file) {
+                    alert('Please select a training CSV file first');
+                    return;
+                }
+                await handleTrainingJob(file, 'k2');
+            });
+
+            downloadBtn.addEventListener('click', () => {
+                if (!currentResults) return;
+                downloadResultsAsCSV(currentResults);
+            });
+
+            // Helper Functions
+
+            async function loadModelStatistics(mission) {
+                const loadBtn = document.getElementById(`${mission}-load-stats-btn`);
+                const statsPanel = document.getElementById(`${mission}-model-stats`);
+                
+                loadBtn.disabled = true;
+                loadBtn.textContent = 'Loading...';
+                
+                try {
+                    const response = await fetch(`${API_BASE}/researcher/model-stats/${mission}`);
+                    const data = await response.json();
+
+                    if (data.success) {
+                        displayModelStatistics(data, mission);
+                        loadBtn.textContent = 'Reload Statistics';
+                    } else {
+                        alert('Failed to load statistics: ' + (data.error || 'Unknown error'));
+                        loadBtn.textContent = 'Load Detailed Model Statistics';
+                    }
+                } catch (error) {
+                    alert('Network error: ' + error.message);
+                    loadBtn.textContent = 'Load Detailed Model Statistics';
+                } finally {
+                    loadBtn.disabled = false;
+                }
+            }
+
+            function displayModelStatistics(data, mission) {
+                document.getElementById(`${mission}-model-stats`).classList.remove('hidden');
+                
+                if (mission === 'kepler') {
+                    document.getElementById('stat-features').textContent = data.model_info.total_features;
+                    document.getElementById('stat-nn-params').textContent = data.neural_network.total_parameters.toLocaleString();
+                    document.getElementById('stat-threshold').textContent = data.model_info.optimal_threshold.toFixed(3);
+                    document.getElementById('stat-xgb-trees').textContent = data.xgboost.n_estimators;
+
+                    const featureList = document.getElementById('feature-importance-list');
+                    featureList.innerHTML = '';
+                    
+                    Object.entries(data.top_features).slice(0, 10).forEach(([feature, importance]) => {
+                        const percentage = (importance * 100).toFixed(1);
+                        featureList.innerHTML += `
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-300 text-sm">${feature}</span>
+                                <div class="flex-1 mx-4">
+                                    <div class="w-full bg-gray-700 rounded-full h-2">
+                                        <div class="bg-blue-500 h-2 rounded-full" style="width: ${percentage}%"></div>
+                                    </div>
+                                </div>
+                                <span class="text-gray-400 text-xs">${percentage}%</span>
+                            </div>
+                        `;
+                    });
+                } else if (mission === 'tess') {
+                    document.getElementById('tess-stat-features').textContent = data.model_info.total_features;
+                    document.getElementById('tess-stat-xgb-trees').textContent = data.xgboost.n_estimators;
+                    document.getElementById('tess-stat-mlp-params').textContent = data.neural_network.total_parameters.toLocaleString();
+                    document.getElementById('tess-stat-threshold').textContent = data.model_info.optimal_threshold.toFixed(3);
+
+                    const featureList = document.getElementById('tess-feature-importance-list');
+                    featureList.innerHTML = '';
+                    
+                    Object.entries(data.top_features).slice(0, 10).forEach(([feature, importance]) => {
+                        const percentage = (importance * 100).toFixed(1);
+                        featureList.innerHTML += `
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-300 text-sm">${feature}</span>
+                                <div class="flex-1 mx-4">
+                                    <div class="w-full bg-gray-700 rounded-full h-2">
+                                        <div class="bg-orange-500 h-2 rounded-full" style="width: ${percentage}%"></div>
+                                    </div>
+                                </div>
+                                <span class="text-gray-400 text-xs">${percentage}%</span>
+                            </div>
+                        `;
+                    });
+                } else if (mission === 'k2') {
+                    document.getElementById('k2-stat-features').textContent = data.model_info.total_features;
+                    document.getElementById('k2-stat-lgb-trees').textContent = data.lightgbm.n_estimators;
+                    document.getElementById('k2-stat-leaves').textContent = data.lightgbm.num_leaves;
+                    document.getElementById('k2-stat-threshold').textContent = data.model_info.optimal_threshold.toFixed(3);
+
+                    const featureList = document.getElementById('k2-feature-importance-list');
+                    featureList.innerHTML = '';
+                    
+                    Object.entries(data.top_features).slice(0, 10).forEach(([feature, importance]) => {
+                        const percentage = (importance * 100).toFixed(1);
+                        featureList.innerHTML += `
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-300 text-sm">${feature}</span>
+                                <div class="flex-1 mx-4">
+                                    <div class="w-full bg-gray-700 rounded-full h-2">
+                                        <div class="bg-green-500 h-2 rounded-full" style="width: ${percentage}%"></div>
+                                    </div>
+                                </div>
+                                <span class="text-gray-400 text-xs">${percentage}%</span>
+                            </div>
+                        `;
+                    });
+                }
+            }
+
+            async function handleResearcherBatchAnalysis(file, mission) {
+                const formData = new FormData();
+                formData.append('csvFile', file);
+                formData.append('architecture', 'ensemble');
+                formData.append('include_analytics', 'true');
+
+                showLoading(mission, 'Running comprehensive batch analysis...');
+
+                try {
+                    const response = await fetch(`${API_BASE}/researcher/batch/${mission}`, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        currentResults = data;
+                        displayResearcherResults(data, mission);
+                    } else {
+                        showError(data.error || 'Analysis failed');
+                    }
+                } catch (error) {
+                    showError('Network error: ' + error.message);
+                }
+            }
+
+            function displayResearcherResults(data, mission) {
+                loadingSpinner.classList.add('hidden');
+                downloadBtn.classList.remove('hidden');
+
+                const candidates = data.results.filter(r => r.prediction === 1);
+                const analytics = data.analytics;
+
+                let html = `<div class="space-y-6 fade-in">`;
+
+                if (analytics && analytics.success) {
+                    html += `
+                        <div class="bg-gradient-to-br from-purple-900 to-blue-900 p-6 rounded-lg border border-purple-700">
+                            <h3 class="text-xl font-bold text-white mb-4">Advanced Analytics Report</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <p class="text-purple-300 text-sm">Model Agreement</p>
+                                    <p class="text-2xl font-bold text-white">${(analytics.model_agreement.consensus_rate * 100).toFixed(1)}%</p>
+                                    <p class="text-xs text-purple-200">${analytics.model_agreement.all_3_agree} unanimous</p>
+                                </div>
+                                <div>
+                                    <p class="text-purple-300 text-sm">Avg Confidence</p>
+                                    <p class="text-2xl font-bold text-white">${(analytics.confidence_metrics.mean * 100).toFixed(1)}%</p>
+                                    <p class="text-xs text-purple-200">σ = ${(analytics.confidence_metrics.std * 100).toFixed(1)}%</p>
+                                </div>
+                                <div>
+                                    <p class="text-purple-300 text-sm">Data Quality</p>
+                                    <p class="text-2xl font-bold text-white">${(analytics.data_quality.avg_completeness * 100).toFixed(1)}%</p>
+                                    <p class="text-xs text-purple-200">${analytics.data_quality.good} good quality</p>
+                                </div>
+                            </div>
+                            ${analytics.recommendations && analytics.recommendations.length > 0 ? `
+                                <div class="mt-4 p-4 bg-black bg-opacity-30 rounded">
+                                    <p class="text-sm font-semibold text-white mb-2">Recommendations:</p>
+                                    ${analytics.recommendations.map(rec => `<p class="text-sm text-gray-300">• ${rec}</p>`).join('')}
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }
+
+                html += `
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="bg-gradient-to-br from-blue-900 to-blue-800 p-6 rounded-lg border border-blue-700">
+                            <p class="text-blue-300 text-sm uppercase tracking-wide">Total Processed</p>
+                            <p class="text-3xl font-bold text-white mt-2">${data.totalProcessed}</p>
+                        </div>
+                        <div class="bg-gradient-to-br from-green-900 to-green-800 p-6 rounded-lg border border-green-700">
+                            <p class="text-green-300 text-sm uppercase tracking-wide">Exoplanet Candidates</p>
+                            <p class="text-3xl font-bold text-white mt-2">${data.candidates}</p>
+                            <p class="text-green-300 text-xs mt-1">${((data.candidates/data.totalProcessed)*100).toFixed(1)}% detection</p>
+                        </div>
+                        <div class="bg-gradient-to-br from-purple-900 to-purple-800 p-6 rounded-lg border border-purple-700">
+                            <p class="text-purple-300 text-sm uppercase tracking-wide">High Priority</p>
+                            <p class="text-3xl font-bold text-white mt-2">${analytics?.priority_distribution?.high_priority || 0}</p>
+                            <p class="text-purple-300 text-xs mt-1">${mission.toUpperCase()} priority</p>
+                        </div>
+                        <div class="bg-gradient-to-br from-orange-900 to-orange-800 p-6 rounded-lg border border-orange-700">
+                            <p class="text-orange-300 text-sm uppercase tracking-wide">Processing Errors</p>
+                            <p class="text-3xl font-bold text-white mt-2">${data.errors}</p>
+                        </div>
+                    </div>
+                `;
+
+                if (analytics?.planetary_characteristics?.orbital_periods?.count > 0) {
+                    const periods = analytics.planetary_characteristics.orbital_periods;
+                    const radii = analytics.planetary_characteristics.planet_radii;
+                    const temps = analytics.planetary_characteristics.equilibrium_temps;
+
+                    html += `
+                        <div class="bg-gray-900 p-6 rounded-lg border border-gray-700">
+                            <h3 class="text-xl font-bold text-white mb-4">Planetary Characteristics Distribution</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                ${periods.mean_days ? `
+                                    <div class="text-center p-4 bg-blue-900 bg-opacity-30 rounded-lg border border-blue-700">
+                                        <p class="text-sm text-blue-300">Orbital Period</p>
+                                        <p class="text-2xl font-bold text-blue-400">${periods.mean_days.toFixed(1)} days</p>
+                                        <p class="text-xs text-blue-200">Range: ${periods.range[0].toFixed(1)} - ${periods.range[1].toFixed(1)}</p>
+                                    </div>
+                                ` : ''}
+                                ${radii.mean_earth_radii ? `
+                                    <div class="text-center p-4 bg-green-900 bg-opacity-30 rounded-lg border border-green-700">
+                                        <p class="text-sm text-green-300">Planet Radius</p>
+                                        <p class="text-2xl font-bold text-green-400">${radii.mean_earth_radii.toFixed(2)} R⊕</p>
+                                        <p class="text-xs text-green-200">Earth radii average</p>
+                                    </div>
+                                ` : ''}
+                                ${temps.mean_kelvin ? `
+                                    <div class="text-center p-4 bg-orange-900 bg-opacity-30 rounded-lg border border-orange-700">
+                                        <p class="text-sm text-orange-300">Equilibrium Temp</p>
+                                        <p class="text-2xl font-bold text-orange-400">${temps.mean_kelvin.toFixed(0)} K</p>
+                                        <p class="text-xs text-orange-200">Average temperature</p>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                html += `
+                    <div class="bg-gray-900 p-6 rounded-lg border border-gray-700">
+                        <h3 class="text-xl font-bold text-white mb-4">Exoplanet Candidates (Top ${Math.min(20, candidates.length)})</h3>
+                        <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
+                            <table class="w-full text-sm">
+                                <thead class="sticky top-0 bg-gray-800 border-b-2 border-gray-700">
+                                    <tr>
+                                        <th class="text-left p-3 text-gray-300">#</th>
+                                        <th class="text-left p-3 text-gray-300">Period (days)</th>
+                                        <th class="text-left p-3 text-gray-300">Confidence</th>
+                                        <th class="text-left p-3 text-gray-300">Priority</th>
+                                        <th class="text-left p-3 text-gray-300">Quality</th>
+                                        <th class="text-left p-3 text-gray-300">Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${generateCandidateRows(candidates.slice(0, 20), mission)}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+
+                html += `</div>`;
+                chartContainer.innerHTML = html;
+                resultsSection.classList.remove('hidden');
+                resultsSection.scrollIntoView({ behavior: 'smooth' });
+            }
+
+            async function handleTrainingJob(file, mission) {
+                const formData = new FormData();
+                formData.append('trainingData', file);
+                formData.append('architecture', 'ensemble');
+
+                showLoading(mission, 'Starting training job...');
+
+                try {
+                    const response = await fetch(`${API_BASE}/train/${mission}`, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        displayTrainingJobStarted(data);
+                    } else {
+                        showError(data.error || 'Training failed to start');
+                    }
+                } catch (error) {
+                    showError('Network error: ' + error.message);
+                }
+            }
+
+            function displayTrainingJobStarted(data) {
+                loadingSpinner.classList.add('hidden');
+                
+                chartContainer.innerHTML = `
+                    <div class="bg-gray-800 p-6 rounded-lg fade-in">
+                        <h3 class="text-xl font-bold text-white mb-4">Training Job Initiated</h3>
+                        <div class="space-y-3">
+                            <p class="text-gray-300">Job ID: <span class="text-blue-400 font-mono">${data.jobId}</span></p>
+                            <p class="text-gray-300">Architecture: <span class="text-blue-400">${data.architecture}</span></p>
+                            <p class="text-gray-300">Estimated Time: <span class="text-blue-400">${data.estimatedTime} minutes</span></p>
+                            <div class="mt-4 p-4 bg-green-900 bg-opacity-30 border border-green-500 rounded">
+                                <p class="text-green-400">Training started successfully!</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            async function handleFileUpload(event, mission) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const formData = new FormData();
+                formData.append('csvFile', file);
+                formData.append('architecture', 'ensemble');
+
+                showLoading(mission);
+
+                try {
+                    const response = await fetch(`${API_BASE}/batch/${mission}`, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        currentResults = data;
+                        displayEnhancedResults(data, mission);
+                    } else {
+                        showError(data.error || 'Processing failed');
+                    }
+                } catch (error) {
+                    showError('Network error: ' + error.message);
+                }
+            }
+
+            function showLoading(mission, message = 'Processing data...') {
+                resultsSection.classList.remove('hidden');
+                loadingSpinner.classList.remove('hidden');
+                chartContainer.innerHTML = `<p class="text-gray-400 text-center py-20">${message}</p>`;
+                document.getElementById('results-title').textContent = `${mission.toUpperCase()} Analysis`;
+                downloadBtn.classList.add('hidden');
+                resultsSection.scrollIntoView({ behavior: 'smooth' });
+            }
+
+            function displayEnhancedResults(data, mission) {
+                loadingSpinner.classList.add('hidden');
+                downloadBtn.classList.remove('hidden');
+
+                const candidates = data.results.filter(r => r.prediction === 1 && !r.error);
+                const nonPlanets = data.results.filter(r => r.prediction === 0 && !r.error);
+                const errors = data.results.filter(r => r.error);
+                
+                const avgConfidence = data.results.filter(r => !r.error).length > 0
+                    ? (data.results.filter(r => !r.error).reduce((sum, r) => sum + r.confidence, 0) / data.results.filter(r => !r.error).length)
+                    : 0;
+
+                const highRiskCount = candidates.filter(r => r.risk_level === 'HIGH').length;
+
+                const html = `
+                    <div class="space-y-6 fade-in">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div class="bg-gradient-to-br from-blue-900 to-blue-800 p-6 rounded-lg border border-blue-700">
+                                <p class="text-blue-300 text-sm uppercase tracking-wide">Total Processed</p>
+                                <p class="text-3xl font-bold text-white mt-2">${data.totalProcessed}</p>
+                            </div>
+                            <div class="bg-gradient-to-br from-green-900 to-green-800 p-6 rounded-lg border border-green-700">
+                                <p class="text-green-300 text-sm uppercase tracking-wide">Exoplanet Candidates</p>
+                                <p class="text-3xl font-bold text-white mt-2">${candidates.length}</p>
+                                <p class="text-green-300 text-xs mt-1">${((candidates.length/data.totalProcessed)*100).toFixed(1)}% detection rate</p>
+                            </div>
+                            <div class="bg-gradient-to-br from-red-900 to-red-800 p-6 rounded-lg border border-red-700">
+                                <p class="text-red-300 text-sm uppercase tracking-wide">Non-Planets</p>
+                                <p class="text-3xl font-bold text-white mt-2">${nonPlanets.length}</p>
+                                <p class="text-red-300 text-xs mt-1">${((nonPlanets.length/data.totalProcessed)*100).toFixed(1)}% false positives</p>
+                            </div>
+                            <div class="bg-gradient-to-br from-purple-900 to-purple-800 p-6 rounded-lg border border-purple-700">
+                                <p class="text-purple-300 text-sm uppercase tracking-wide">Avg Confidence</p>
+                                <p class="text-3xl font-bold text-white mt-2">${(avgConfidence * 100).toFixed(1)}%</p>
+                            </div>
+                        </div>
+
+                        ${candidates.length > 0 ? `
+                        <div class="bg-gray-900 p-6 rounded-lg border border-gray-700">
+                            <h3 class="text-xl font-bold text-white mb-4">Exoplanet Candidates (${candidates.length})</h3>
+                            <div class="overflow-x-auto max-h-[400px] overflow-y-auto">
+                                <table class="w-full text-sm">
+                                    <thead class="sticky top-0 bg-gray-800 border-b-2 border-gray-700">
+                                        <tr>
+                                            <th class="text-left p-3 text-gray-300">#</th>
+                                            <th class="text-left p-3 text-gray-300">Orbital Period</th>
+                                            <th class="text-left p-3 text-gray-300">Confidence</th>
+                                            <th class="text-left p-3 text-gray-300">Priority</th>
+                                            <th class="text-left p-3 text-gray-300">Details</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${generateCandidateRows(candidates, mission)}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        ` : ''}
+
+                        ${nonPlanets.length > 0 ? `
+                        <div class="bg-gray-900 p-6 rounded-lg border border-gray-700">
+                            <h3 class="text-xl font-bold text-white mb-4">Non-Planets / False Positives (${nonPlanets.length})</h3>
+                            <div class="overflow-x-auto max-h-[400px] overflow-y-auto">
+                                <table class="w-full text-sm">
+                                    <thead class="sticky top-0 bg-gray-800 border-b-2 border-gray-700">
+                                        <tr>
+                                            <th class="text-left p-3 text-gray-300">#</th>
+                                            <th class="text-left p-3 text-gray-300">Orbital Period</th>
+                                            <th class="text-left p-3 text-gray-300">Confidence</th>
+                                            <th class="text-left p-3 text-gray-300">Interpretation</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${generateNonPlanetRows(nonPlanets, mission)}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+
+                chartContainer.innerHTML = html;
+            }
+
+            function generateCandidateRows(candidates, mission) {
+                const periodKey = mission === 'kepler' ? 'koi_period' : 'pl_orbper';
+                const radiusKey = mission === 'kepler' ? 'koi_prad' : 'pl_rade';
+                
+                return candidates.map((result, idx) => {
+                    const period = result[periodKey] || 'N/A';
+                    const radius = result[radiusKey] || 'N/A';
+                    const confidence = result.confidence * 100;
+                    
+                    let confidenceColor = 'green';
+                    if (confidence < 75) confidenceColor = 'yellow';
+                    else if (confidence < 90) confidenceColor = 'blue';
+
+                    const riskBadge = result.risk_level === 'HIGH' ? 
+                        '<span class="badge bg-red-600 text-white">HIGH</span>' :
+                        result.risk_level === 'MEDIUM' ?
+                        '<span class="badge bg-orange-500 text-white">MEDIUM</span>' :
+                        '<span class="badge bg-gray-600 text-white">LOW</span>';
+
+                    const qualityBadge = result.data_quality === 'GOOD' ?
+                        '<span class="badge bg-green-600 text-white">GOOD</span>' :
+                        result.data_quality === 'MODERATE' ?
+                        '<span class="badge bg-yellow-600 text-white">MOD</span>' :
+                        '<span class="badge bg-red-600 text-white">POOR</span>';
+
+                    return `
+                        <tr class="planet-row border-b border-gray-700">
+                            <td class="p-3 text-white font-mono">${idx + 1}</td>
+                            <td class="p-3 text-white">
+                                <div class="font-semibold">${typeof period === 'number' ? period.toFixed(2) : period}</div>
+                                <div class="text-xs text-gray-400">R: ${typeof radius === 'number' ? radius.toFixed(2) : radius} R⊕</div>
+                            </td>
+                            <td class="p-3">
+                                <div class="text-${confidenceColor}-400 font-bold">${confidence.toFixed(1)}%</div>
+                                <div class="text-xs text-gray-400">P: ${(result.probability * 100).toFixed(1)}%</div>
+                            </td>
+                            <td class="p-3">${riskBadge}</td>
+                            <td class="p-3">${qualityBadge}</td>
+                            <td class="p-3">
+                                <button onclick="showDetails(${idx})" class="text-blue-400 hover:text-blue-300 text-xs underline">View</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            
+            function generateNonPlanetRows(nonPlanets, mission) {
+                const periodKey = mission === 'kepler' ? 'koi_period' : 'pl_orbper';
+                
+                return nonPlanets.map((result, idx) => {
+                    const period = result[periodKey] || 'N/A';
+                    const confidence = result.confidence * 100;
+                    
+                    return `
+                        <tr class="planet-row border-b border-gray-700">
+                            <td class="p-3 text-white font-mono">${idx + 1}</td>
+                            <td class="p-3 text-white">
+                                <div class="font-semibold">${typeof period === 'number' ? period.toFixed(2) : period} days</div>
+                            </td>
+                            <td class="p-3">
+                                <div class="text-red-400 font-bold">${confidence.toFixed(1)}%</div>
+                                <div class="text-xs text-gray-400">P: ${(result.probability * 100).toFixed(1)}%</div>
+                            </td>
+                            <td class="p-3 text-gray-300 text-sm">${result.interpretation}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            window.showDetails = function(idx) {
+                if (!currentResults || !currentResults.results[idx]) return;
+                
+                const result = currentResults.results[idx];
+                
+                const detailsHtml = `
+                    <div class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50" onclick="this.remove()">
+                        <div class="bg-gray-800 p-8 rounded-lg border border-gray-700 max-w-3xl max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+                            <div class="flex justify-between items-start mb-6">
+                                <h3 class="text-2xl font-bold text-white">Candidate #${idx + 1}</h3>
+                                <button onclick="this.closest('.fixed').remove()" class="text-gray-400 hover:text-white text-2xl">&times;</button>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-6">
+                                <div class="space-y-4">
+                                    <h4 class="text-lg font-semibold text-blue-400">Classification</h4>
+                                    <div class="bg-gray-900 p-4 rounded">
+                                        <p class="text-white font-bold text-xl">${result.classification}</p>
+                                        <p class="text-gray-400 text-sm mt-2">${result.interpretation}</p>
+                                    </div>
+                                    
+                                    <h4 class="text-lg font-semibold text-blue-400 mt-4">Confidence Metrics</h4>
+                                    <div class="bg-gray-900 p-4 rounded space-y-2 text-sm">
+                                        <div class="flex justify-between">
+                                            <span class="text-gray-400">Confidence:</span>
+                                            <span class="text-white font-bold">${(result.confidence * 100).toFixed(1)}%</span>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span class="text-gray-400">Probability:</span>
+                                            <span class="text-white">${(result.probability * 100).toFixed(1)}%</span>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span class="text-gray-400">Priority:</span>
+                                            <span class="text-white">${result.risk_level}</span>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span class="text-gray-400">Data Quality:</span>
+                                            <span class="text-white">${result.data_quality}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="space-y-4">
+                                    <h4 class="text-lg font-semibold text-blue-400">Model Predictions</h4>
+                                    <div class="bg-gray-900 p-4 rounded space-y-3 text-sm">
+                                        <div>
+                                            <div class="flex justify-between mb-1">
+                                                <span class="text-gray-400">XGBoost:</span>
+                                                <span class="text-white">${(result.individual_predictions.xgboost * 100).toFixed(1)}%</span>
+                                            </div>
+                                            <div class="w-full bg-gray-700 rounded-full h-2">
+                                                <div class="bg-blue-500 h-2 rounded-full" style="width: ${result.individual_predictions.xgboost * 100}%"></div>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div class="flex justify-between mb-1">
+                                                <span class="text-gray-400">LightGBM:</span>
+                                                <span class="text-white">${(result.individual_predictions.lightgbm * 100).toFixed(1)}%</span>
+                                            </div>
+                                            <div class="w-full bg-gray-700 rounded-full h-2">
+                                                <div class="bg-green-500 h-2 rounded-full" style="width: ${result.individual_predictions.lightgbm * 100}%"></div>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div class="flex justify-between mb-1">
+                                                <span class="text-gray-400">Neural Net:</span>
+                                                <span class="text-white">${(result.individual_predictions.neural_network * 100).toFixed(1)}%</span>
+                                            </div>
+                                            <div class="w-full bg-gray-700 rounded-full h-2">
+                                                <div class="bg-purple-500 h-2 rounded-full" style="width: ${result.individual_predictions.neural_network * 100}%"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                document.body.insertAdjacentHTML('beforeend', detailsHtml);
+            };
+
+            function downloadResultsAsCSV(data) {
+                const candidates = data.results.filter(r => r.prediction === 1);
+                const periodKey = currentMission === 'kepler' ? 'koi_period' : 'pl_orbper';
+                
+                const headers = ['Index', 'Orbital_Period', 'Confidence_%', 'Probability_%', 'Risk_Level', 'Data_Quality', 'Interpretation'];
+                
+                const rows = candidates.map((r, idx) => [
+                    idx + 1,
+                    r[periodKey] || 'N/A',
+                    (r.confidence * 100).toFixed(2),
+                    (r.probability * 100).toFixed(2),
+                    r.risk_level,
+                    r.data_quality,
+                    `"${r.interpretation}"`
+                ]);
+                
+                const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+                
+                const blob = new Blob([csvContent], { type: 'text/csv' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${currentMission}_exoplanet_candidates_${new Date().toISOString().slice(0,10)}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+            }
+
+            function showError(message) {
+                loadingSpinner.classList.add('hidden');
+                chartContainer.innerHTML = `
+                    <div class="bg-red-900 bg-opacity-30 border border-red-500 rounded-lg p-6">
+                        <h3 class="text-xl font-bold text-red-400 mb-2">Error</h3>
+                        <p class="text-gray-300">${message}</p>
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>

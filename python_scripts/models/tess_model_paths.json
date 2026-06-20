@@ -1,0 +1,8 @@
+{
+    "xgboost_model": "python_scripts/models/tess_xgboost_model.json",
+    "lightgbm_model": "python_scripts/models/tess_lightgbm_model.txt",
+    "mlp_model": "python_scripts/models/tess_mlp_model.keras",
+    "mlp_scaler": "python_scripts/models/tess_mlp_scaler.pkl",
+    "knn_imputer": "python_scripts/models/tess_knn_imputer.pkl",
+    "metadata": "python_scripts/models/tess_model_metadata.json"
+}
